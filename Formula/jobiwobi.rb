@@ -3,7 +3,6 @@ class Jobiwobi < Formula
   desc "Command-line tool for JobiWobi: read and update your job search from a terminal"
   homepage "https://jobiwobi.com"
   url "https://jobiwobi.com/api/downloads/cli?version=0.2.0"
-  version "0.2.0"
   sha256 "5834f8ca3f53d4b62134972bd5beb58208d3df54647ae8ab3d6d973a2e9a1d09"
 
   depends_on "node"
@@ -12,7 +11,7 @@ class Jobiwobi < Formula
     libexec.install Dir["*"].first => "jobiwobi.mjs"
     (bin/"jobiwobi").write <<~SH
       #!/bin/bash
-      exec "#{Formula["node"].opt_bin}/node" "#{libexec}/jobiwobi.mjs" "$@"
+      exec "#{formula_opt_bin("node")}/node" "#{libexec}/jobiwobi.mjs" "$@"
     SH
   end
 
