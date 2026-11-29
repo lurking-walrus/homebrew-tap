@@ -1,9 +1,9 @@
-# kornsour/homebrew-tap
+# lurking-walrus/homebrew-tap
 
 Homebrew formulae for [JobiWobi](https://jobiwobi.com).
 
 ```sh
-brew install kornsour/tap/jobiwobi
+brew install lurking-walrus/tap/jobiwobi
 jobiwobi login
 ```
 
