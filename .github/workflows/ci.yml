@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # A required status check. Don't add a path filter or a job-level `if:`: a
+  # required check that never reports blocks every merge.
+  formulae:
+    name: Formulae (Ruby syntax, brew style, brew audit)
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 15
+    env:
+      HOMEBREW_NO_ANALYTICS: "1"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Ruby syntax
+        run: |
+          shopt -s nullglob
+          formulae=(Formula/*.rb)
+          if [ "${#formulae[@]}" -eq 0 ]; then
+            echo "::error::No formulae under Formula/."
+            exit 1
+          fi
+          for formula in "${formulae[@]}"; do
+            ruby -wc "$formula"
+          done
+
+      # GitHub's Ubuntu images ship Homebrew under /home/linuxbrew, off PATH.
+      # Link this checkout in as the lurking-walrus/tap tap, the way
+      # Homebrew/actions/setup-homebrew does, so style and audit see it as a tap.
+      - name: Tap this checkout
+        run: |
+          prefix=/home/linuxbrew/.linuxbrew
+          echo "$prefix/bin" >> "$GITHUB_PATH"
+          echo "$prefix/sbin" >> "$GITHUB_PATH"
+          taps="$("$prefix/bin/brew" --repository)/Library/Taps/lurking-walrus"
+          mkdir -p "$taps"
+          ln -sfn "$GITHUB_WORKSPACE" "$taps/homebrew-tap"
+          "$prefix/bin/brew" --version
+
+      - name: brew style
+        run: brew style lurking-walrus/tap
+
+      - name: brew audit
+        run: brew audit --strict --tap lurking-walrus/tap
