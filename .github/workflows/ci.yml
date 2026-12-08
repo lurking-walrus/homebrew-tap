@@ -41,7 +41,8 @@ jobs:
 
       # GitHub's Ubuntu images ship Homebrew under /home/linuxbrew, off PATH.
       # Link this checkout in as the lurking-walrus/tap tap, the way
-      # Homebrew/actions/setup-homebrew does, so style and audit see it as a tap.
+      # Homebrew/actions/setup-homebrew does, and trust it: Homebrew ignores
+      # formulae from untrusted taps. The runner is thrown away after the job.
       - name: Tap this checkout
         run: |
           prefix=/home/linuxbrew/.linuxbrew
@@ -50,10 +51,18 @@ jobs:
           taps="$("$prefix/bin/brew" --repository)/Library/Taps/lurking-walrus"
           mkdir -p "$taps"
           ln -sfn "$GITHUB_WORKSPACE" "$taps/homebrew-tap"
+          "$prefix/bin/brew" trust lurking-walrus/tap
           "$prefix/bin/brew" --version
+          formulae=""
+          for formula in Formula/*.rb; do
+            formulae+="lurking-walrus/tap/$(basename "$formula" .rb) "
+          done
+          echo "FORMULAE=$formulae" >> "$GITHUB_ENV"
 
+      # Formulae only: `brew style <tap>` would also lint this repository's
+      # workflows with Homebrew's own actionlint configuration.
       - name: brew style
-        run: brew style lurking-walrus/tap
+        run: brew style --formula $FORMULAE
 
       - name: brew audit
-        run: brew audit --strict --tap lurking-walrus/tap
+        run: brew audit --strict --formula $FORMULAE
