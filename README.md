@@ -8,7 +8,9 @@ jobiwobi login
 ```
 
 `Formula/jobiwobi.rb` is generated for every CLI release by the JobiWobi release
-workflow. Don't edit it by hand: the next release overwrites it.
+workflow. The release pushes it to a `release/*` branch, and
+`.github/workflows/release-pr.yml` opens a pull request that merges on its own
+once CI passes. Don't edit it by hand: the next release overwrites it.
 
 ## License
 
